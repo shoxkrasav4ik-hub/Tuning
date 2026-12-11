@@ -1,0 +1,1897 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APEX 3D — Professional AvtoTyuning Studiyasi</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter & Rajdhani (Sport Automotive Font) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-dark: #090a0f;
+            --panel-bg: rgba(15, 18, 26, 0.86);
+            --border-glass: rgba(255, 255, 255, 0.1);
+            --accent-red: #e11d48;
+            --accent-red-glow: rgba(225, 29, 72, 0.45);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-dark);
+            font-family: 'Inter', sans-serif;
+            color: var(--text-main);
+        }
+
+        /* 3D Canvas Container */
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            background: radial-gradient(circle at 50% 45%, #1e2436 0%, #090a0f 75%);
+        }
+
+        /* Top Header Bar */
+        .top-hud {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 20;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(180deg, rgba(9,10,15,0.92) 0%, rgba(9,10,15,0) 100%);
+            pointer-events: none;
+        }
+
+        .top-hud > * {
+            pointer-events: auto;
+        }
+
+        .brand-logo {
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 700;
+            font-size: 1.65rem;
+            letter-spacing: 1.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-transform: uppercase;
+        }
+
+        .brand-badge {
+            background: var(--accent-red);
+            color: #fff;
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 4px;
+            letter-spacing: 1px;
+            box-shadow: 0 0 15px var(--accent-red-glow);
+        }
+
+        /* Live Dyno / Power Stats Pill */
+        .power-hud {
+            background: var(--panel-bg);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--border-glass);
+            border-radius: 14px;
+            padding: 8px 18px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .stat-box {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-label {
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.8px;
+        }
+
+        .stat-val {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.35rem;
+            font-weight: 700;
+            line-height: 1.1;
+            color: #fff;
+        }
+
+        .stat-gain {
+            font-size: 0.75rem;
+            color: #10b981;
+            font-weight: 600;
+            margin-left: 4px;
+        }
+
+        /* Camera Presets Floating Bar */
+        .camera-bar {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            z-index: 20;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            background: var(--panel-bg);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--border-glass);
+            padding: 8px;
+            border-radius: 14px;
+        }
+
+        .cam-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            padding: 7px 13px;
+            border-radius: 9px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .cam-btn:hover, .cam-btn.active {
+            background: var(--accent-red);
+            color: #fff;
+            box-shadow: 0 0 15px var(--accent-red-glow);
+        }
+
+        /* Right Tuning Drawer */
+        .tuning-sidebar {
+            position: fixed;
+            top: 72px;
+            right: 16px;
+            bottom: 16px;
+            width: 380px;
+            max-width: calc(100vw - 32px);
+            z-index: 25;
+            background: var(--panel-bg);
+            backdrop-filter: blur(18px);
+            border: 1px solid var(--border-glass);
+            border-radius: 18px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: -10px 15px 40px rgba(0,0,0,0.65);
+            overflow: hidden;
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .tuning-sidebar.collapsed {
+            transform: translateX(calc(100% + 24px));
+        }
+
+        /* Navigation Tabs inside Sidebar */
+        .tuning-tabs {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            background: rgba(0,0,0,0.35);
+            border-bottom: 1px solid var(--border-glass);
+            padding: 6px;
+            gap: 4px;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 8px 4px;
+            border-radius: 10px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .tab-btn i {
+            font-size: 1rem;
+        }
+
+        .tab-btn:hover {
+            color: #fff;
+            background: rgba(255,255,255,0.06);
+        }
+
+        .tab-btn.active {
+            background: var(--accent-red);
+            color: #fff;
+            box-shadow: 0 4px 12px var(--accent-red-glow);
+        }
+
+        /* Scrollable Control Area */
+        .tuning-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+
+        .tuning-body::-webkit-scrollbar {
+            width: 5px;
+        }
+        .tuning-body::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.18);
+            border-radius: 10px;
+        }
+
+        .section-title {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #e2e8f0;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* Car Grid Cards */
+        .car-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .car-card {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border-glass);
+            border-radius: 11px;
+            padding: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .car-card:hover {
+            background: rgba(255,255,255,0.08);
+            transform: translateY(-2px);
+        }
+
+        .car-card.active {
+            border-color: var(--accent-red);
+            background: rgba(225, 29, 72, 0.14);
+            box-shadow: 0 0 15px rgba(225, 29, 72, 0.2);
+        }
+
+        .car-brand-tag {
+            font-size: 0.65rem;
+            color: var(--accent-red);
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .car-name {
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: #fff;
+            margin: 2px 0;
+        }
+
+        .car-spec-mini {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        /* Option Pills */
+        .opt-group {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+
+        .opt-group-2 {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .opt-pill {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border-glass);
+            color: #cbd5e1;
+            padding: 8px 6px;
+            border-radius: 9px;
+            font-size: 0.76rem;
+            font-weight: 500;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.18s;
+        }
+
+        .opt-pill:hover {
+            background: rgba(255,255,255,0.09);
+            color: #fff;
+        }
+
+        .opt-pill.active {
+            background: var(--accent-red);
+            border-color: var(--accent-red);
+            color: #fff;
+            font-weight: 600;
+            box-shadow: 0 3px 12px var(--accent-red-glow);
+        }
+
+        /* Color Swatches */
+        .color-swatches {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .swatch {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.25);
+            cursor: pointer;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .swatch:hover, .swatch.active {
+            transform: scale(1.16);
+            border-color: #fff;
+            box-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+
+        /* Custom Range Slider */
+        input[type="range"].form-range::-webkit-slider-thumb {
+            background: var(--accent-red);
+        }
+
+        /* Engine Stage Card */
+        .stage-card {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border-glass);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .stage-card.active {
+            border-color: var(--accent-red);
+            background: linear-gradient(135deg, rgba(225,29,72,0.18) 0%, rgba(15,18,26,0.9) 100%);
+        }
+
+        .dyno-box {
+            background: rgba(0,0,0,0.45);
+            border: 1px solid var(--border-glass);
+            border-radius: 12px;
+            padding: 14px;
+            margin-top: 12px;
+        }
+
+        /* UZ License Plate Live Preview Box */
+        .uz-plate-preview {
+            background: #ffffff;
+            color: #0f172a;
+            border: 2px solid #1e293b;
+            border-radius: 6px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 10px;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 700;
+            font-size: 1.45rem;
+            letter-spacing: 2px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            margin-bottom: 12px;
+        }
+
+        .uz-plate-region {
+            border-right: 2px solid #cbd5e1;
+            padding-right: 8px;
+            margin-right: 8px;
+        }
+
+        .uz-plate-flag {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 0.6rem;
+            line-height: 1;
+            color: #0284c7;
+        }
+
+        .flag-stripes {
+            width: 18px;
+            height: 11px;
+            background: linear-gradient(180deg, #0099b5 33%, #ffffff 33%, #ffffff 66%, #1eb53a 66%);
+            border: 0.5px solid #94a3b8;
+            margin-bottom: 2px;
+        }
+
+        /* Loading Overlay */
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: #090a0f;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.5s ease;
+        }
+
+        .spinner-ring {
+            width: 56px;
+            height: 56px;
+            border: 4px solid rgba(225, 29, 72, 0.2);
+            border-top-color: var(--accent-red);
+            border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Mobile Toggle Button */
+        #toggle-panel-btn {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .power-hud {
+                padding: 6px 12px;
+                gap: 12px;
+            }
+            .stat-val {
+                font-size: 1.05rem;
+            }
+            .tuning-sidebar {
+                top: auto;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                width: 100%;
+                max-width: 100%;
+                height: 52vh;
+                border-radius: 20px 20px 0 0;
+            }
+            .tuning-sidebar.collapsed {
+                transform: translateY(100%);
+            }
+            .camera-bar {
+                top: 68px;
+                bottom: auto;
+                left: 12px;
+                padding: 5px;
+            }
+            #toggle-panel-btn {
+                display: inline-flex;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Loading Screen -->
+    <div id="loader">
+        <div class="spinner-ring mb-3"></div>
+        <h5 class="fw-bold tracking-wider text-uppercase">3D AvtoTyuning Studiyasi Yuklanmoqda...</h5>
+        <p class="text-secondary small">Yuqori aniqlikdagi PBR materiallar va 3D kuzov modellashtirilmoqda</p>
+    </div>
+
+    <!-- 3D WebGL Viewport -->
+    <div id="canvas-container"></div>
+
+    <!-- Top HUD -->
+    <header class="top-hud">
+        <div class="brand-logo">
+            <i class="fa-solid fa-gauge-high text-danger"></i>
+            <span>APEX<span class="text-danger">TUNING</span></span>
+            <span class="brand-badge">3D STUDIO</span>
+        </div>
+
+        <!-- Live Power & Torque Display -->
+        <div class="power-hud">
+            <div class="stat-box">
+                <span class="stat-label">Model</span>
+                <span class="stat-val text-danger" id="hud-car-name">BMW M5 F90</span>
+            </div>
+            <div class="vr bg-secondary opacity-25"></div>
+            <div class="stat-box">
+                <span class="stat-label">Quvvat (Ot kuchi)</span>
+                <div class="d-flex align-items-baseline">
+                    <span class="stat-val" id="hud-hp">625 HP</span>
+                    <span class="stat-gain" id="hud-hp-gain"></span>
+                </div>
+            </div>
+            <div class="vr bg-secondary opacity-25"></div>
+            <div class="stat-box">
+                <span class="stat-label">Aylanish momenti</span>
+                <div class="d-flex align-items-baseline">
+                    <span class="stat-val" id="hud-nm">750 Nm</span>
+                    <span class="stat-gain" id="hud-nm-gain"></span>
+                </div>
+            </div>
+            <button id="toggle-panel-btn" class="btn btn-danger btn-sm rounded-3 ms-1">
+                <i class="fa-solid fa-sliders"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Camera Views & Sound FX Bar -->
+    <div class="camera-bar">
+        <button class="cam-btn active" data-cam="orbit"><i class="fa-solid fa-rotate me-1"></i>360°</button>
+        <button class="cam-btn" data-cam="front">Oldi</button>
+        <button class="cam-btn" data-cam="side">Yon</button>
+        <button class="cam-btn" data-cam="rear">Orqa</button>
+        <button class="cam-btn" data-cam="interior">Salon</button>
+        <button class="cam-btn text-warning" id="btn-rev-engine" title="Gaz berish (Glushitel ovozi)"><i class="fa-solid fa-fire-flame-curved me-1"></i>Gaz!</button>
+    </div>
+
+    <!-- Right Tuning Control Panel -->
+    <aside class="tuning-sidebar" id="tuning-sidebar">
+        <!-- Navigation Tabs -->
+        <div class="tuning-tabs">
+            <button class="tab-btn active" data-tab="tab-cars">
+                <i class="fa-solid fa-car-side"></i>
+                <span>Moshina</span>
+            </button>
+            <button class="tab-btn" data-tab="tab-aero">
+                <i class="fa-solid fa-wind"></i>
+                <span>Kuzov</span>
+            </button>
+            <button class="tab-btn" data-tab="tab-paint">
+                <i class="fa-solid fa-fill-drip"></i>
+                <span>Rang/Salon</span>
+            </button>
+            <button class="tab-btn" data-tab="tab-wheels">
+                <i class="fa-solid fa-compact-disc"></i>
+                <span>Diska</span>
+            </button>
+            <button class="tab-btn" data-tab="tab-engine">
+                <i class="fa-solid fa-microchip"></i>
+                <span>Stage</span>
+            </button>
+        </div>
+
+        <!-- Tab Content Container -->
+        <div class="tuning-body">
+            
+            <!-- TAB 1: CAR SELECTOR -->
+            <div class="tab-pane active" id="tab-cars">
+                <div class="section-title">
+                    <span>Avtomobilni Tanlang (11 ta)</span>
+                    <span class="badge bg-danger">3D PRO</span>
+                </div>
+                <div class="car-grid" id="car-list-container">
+                    <!-- Populated via jQuery -->
+                </div>
+            </div>
+
+            <!-- TAB 2: EXTERIOR & AERO (Bamper, Splitter, Parog, Spoyler, Kapot, Tom) -->
+            <div class="tab-pane d-none" id="tab-aero">
+                <div class="section-title"><span>Old va Orqa Bamper</span></div>
+                <div class="opt-group" data-setting="bumper">
+                    <div class="opt-pill active" data-val="stock">Zavod (Stock)</div>
+                    <div class="opt-pill" data-val="sport">Sport M/AMG</div>
+                    <div class="opt-pill" data-val="track">Track Aggressive</div>
+                </div>
+
+                <div class="section-title"><span>Old Splitter (Lip)</span></div>
+                <div class="opt-group" data-setting="splitter">
+                    <div class="opt-pill active" data-val="none">Yo'q</div>
+                    <div class="opt-pill" data-val="gloss">Qora Gloss</div>
+                    <div class="opt-pill" data-val="carbon">Carbon Aero</div>
+                </div>
+
+                <div class="section-title"><span>Yon Paroglar (Side Skirts)</span></div>
+                <div class="opt-group" data-setting="skirts">
+                    <div class="opt-pill active" data-val="stock">Zavod</div>
+                    <div class="opt-pill" data-val="aero">Aero Blade</div>
+                    <div class="opt-pill" data-val="carbon">Carbon Wide</div>
+                </div>
+
+                <div class="section-title"><span>Orqa Spoyler</span></div>
+                <div class="opt-group" data-setting="spoiler">
+                    <div class="opt-pill active" data-val="none">Yo'q</div>
+                    <div class="opt-pill" data-val="lip">Ducktail Lip</div>
+                    <div class="opt-pill" data-val="gt">GT Carbon Wing</div>
+                </div>
+
+                <div class="section-title"><span>Kapot Dizayni</span></div>
+                <div class="opt-group" data-setting="hood">
+                    <div class="opt-pill active" data-val="stock">Zavod</div>
+                    <div class="opt-pill" data-val="vented">Vented Sport</div>
+                    <div class="opt-pill" data-val="carbon">Full Carbon</div>
+                </div>
+
+                <div class="section-title"><span>Tom Qoplamasi (Roof)</span></div>
+                <div class="opt-group" data-setting="roof">
+                    <div class="opt-pill active" data-val="body">Kuzov Rangi</div>
+                    <div class="opt-pill" data-val="black">Qora Panorama</div>
+                    <div class="opt-pill" data-val="carbon">Carbon Tom</div>
+                </div>
+            </div>
+
+            <!-- TAB 3: PAINT, INTERIOR, TINT, CHROME DELETE & UZ PLATE -->
+            <div class="tab-pane d-none" id="tab-paint">
+                <div class="section-title">
+                    <span>Kuzov Rangi</span>
+                    <input type="color" id="custom-body-color" value="#1d4ed8" class="form-control form-control-color bg-transparent border-0 p-0" style="width:28px;height:24px;">
+                </div>
+                <div class="color-swatches" id="body-swatches">
+                    <div class="swatch active" style="background:#1d4ed8;" data-color="#1d4ed8" title="Marina Bay Blue"></div>
+                    <div class="swatch" style="background:#0f172a;" data-color="#0f172a" title="Obsidian Black"></div>
+                    <div class="swatch" style="background:#f8fafc;" data-color="#f8fafc" title="Alpine White"></div>
+                    <div class="swatch" style="background:#dc2626;" data-color="#dc2626" title="Toronto Red"></div>
+                    <div class="swatch" style="background:#059669;" data-color="#059669" title="Isle of Man Green"></div>
+                    <div class="swatch" style="background:#64748b;" data-color="#64748b" title="Nardo Grey"></div>
+                    <div class="swatch" style="background:#eab308;" data-color="#eab308" title="Sao Paulo Yellow"></div>
+                    <div class="swatch" style="background:#7c3aed;" data-color="#7c3aed" title="Midnight Purple"></div>
+                </div>
+
+                <div class="section-title"><span>Bo'yoq Turi (Finish)</span></div>
+                <div class="opt-group" data-setting="finish">
+                    <div class="opt-pill active" data-val="metallic">Metallic</div>
+                    <div class="opt-pill" data-val="gloss">Gloss</div>
+                    <div class="opt-pill" data-val="matte">Matte (Matoviy)</div>
+                </div>
+
+                <div class="section-title"><span>Antixrom (Chrome Delete)</span></div>
+                <div class="opt-group opt-group-2" data-setting="antichrome">
+                    <div class="opt-pill active" data-val="chrome">Zavod Xrom</div>
+                    <div class="opt-pill" data-val="black">Qora Antixrom</div>
+                </div>
+
+                <div class="section-title">
+                    <span>Tonirovka (Oyna Qoraytirish)</span>
+                    <span class="text-danger fw-bold" id="tint-val-label">35%</span>
+                </div>
+                <input type="range" class="form-range mb-3" id="tint-slider" min="0" max="100" value="35">
+
+                <div class="section-title"><span>Salon Ichki Rangi</span></div>
+                <div class="color-swatches" id="interior-swatches">
+                    <div class="swatch active" style="background:#18181b;" data-color="#18181b" title="Qora Charm"></div>
+                    <div class="swatch" style="background:#b91c1c;" data-color="#b91c1c" title="Qizil Sakhir Red"></div>
+                    <div class="swatch" style="background:#e7e5e4;" data-color="#e7e5e4" title="Oq / Krem"></div>
+                    <div class="swatch" style="background:#9a3412;" data-color="#9a3412" title="Jigarrang Cognac"></div>
+                    <div class="swatch" style="background:#ea580c;" data-color="#ea580c" title="Kyalami Orange"></div>
+                </div>
+
+                <div class="section-title"><span>Davlat Raqami (UZ Nomer)</span></div>
+                <div class="uz-plate-preview">
+                    <div class="d-flex align-items-center">
+                        <span class="uz-plate-region" id="plate-region-disp">01</span>
+                        <span id="plate-num-disp">Z 777 ZZ</span>
+                    </div>
+                    <div class="uz-plate-flag">
+                        <div class="flag-stripes"></div>
+                        <span>UZ</span>
+                    </div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-4">
+                        <select class="form-select form-select-sm bg-dark text-white border-secondary" id="plate-region">
+                            <option value="01" selected>01 - Toshkent</option>
+                            <option value="10">10 - Toshkent vil.</option>
+                            <option value="20">20 - Sirdaryo</option>
+                            <option value="25">25 - Jizzax</option>
+                            <option value="30">30 - Samarqand</option>
+                            <option value="40">40 - Farg'ona</option>
+                            <option value="50">50 - Namangan</option>
+                            <option value="60">60 - Andijon</option>
+                            <option value="70">70 - Qashqadaryo</option>
+                            <option value="75">75 - Surxondaryo</option>
+                            <option value="80">80 - Buxoro</option>
+                            <option value="85">85 - Navoiy</option>
+                            <option value="90">90 - Xorazm</option>
+                            <option value="95">95 - Qoraqalpog'iston</option>
+                        </select>
+                    </div>
+                    <div class="col-8">
+                        <input type="text" class="form-control form-control-sm bg-dark text-white border-secondary text-uppercase" id="plate-text" maxlength="9" value="Z 777 ZZ" placeholder="Masalan: A 777 AA">
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: WHEELS & SUSPENSION (Diska, Diska Rangi, Podveska) -->
+            <div class="tab-pane d-none" id="tab-wheels">
+                <div class="section-title"><span>Diska Dizayni (Forged Rims)</span></div>
+                <div class="opt-group opt-group-2" data-setting="rimStyle">
+                    <div class="opt-pill active" data-val="twin5">M/AMG Twin-5</div>
+                    <div class="opt-pill" data-val="mesh">BBS Multi-Spoke</div>
+                    <div class="opt-pill" data-val="deep">JDM Deep-Dish</div>
+                    <div class="opt-pill" data-val="monoblock">Brabus Monoblock</div>
+                </div>
+
+                <div class="section-title"><span>Diska Rangi</span></div>
+                <div class="color-swatches" id="rim-swatches">
+                    <div class="swatch active" style="background:#cbd5e1;" data-color="#cbd5e1" title="Kumush (Silver)"></div>
+                    <div class="swatch" style="background:#111827;" data-color="#111827" title="Qora Gloss"></div>
+                    <div class="swatch" style="background:#d97706;" data-color="#d97706" title="Oltin / Bronza"></div>
+                    <div class="swatch" style="background:#475569;" data-color="#475569" title="Gunmetal Grey"></div>
+                    <div class="swatch" style="background:#e11d48;" data-color="#e11d48" title="Sport Qizil"></div>
+                </div>
+
+                <div class="section-title">
+                    <span>Podveska Balandligi (Tepaga / Pastga)</span>
+                    <span class="text-danger fw-bold" id="susp-val-label">0 mm (Zavod)</span>
+                </div>
+                <input type="range" class="form-range mb-2" id="suspension-slider" min="-45" max="45" value="0">
+                <div class="d-flex justify-content-between text-secondary small mb-3">
+                    <span><i class="fa-solid fa-arrow-down"></i> Pastga (Stance)</span>
+                    <span>Zavod</span>
+                    <span>Tepaga (Lift) <i class="fa-solid fa-arrow-up"></i></span>
+                </div>
+
+                <div class="section-title">
+                    <span>G'ildirak Razvali (Camber)</span>
+                    <span class="text-danger fw-bold" id="camber-val-label">0°</span>
+                </div>
+                <input type="range" class="form-range mb-3" id="camber-slider" min="0" max="10" value="0">
+            </div>
+
+            <!-- TAB 5: ENGINE TUNING (Stage 1, Stage 2, Stage 3) -->
+            <div class="tab-pane d-none" id="tab-engine">
+                <div class="section-title"><span>Dvigatel Chip-Tyuning (ECU)</span></div>
+
+                <div class="stage-card active" data-stage="0">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold">STOCK (Zavod Dasturi)</span>
+                        <span class="badge bg-secondary">+0 HP / +0 Nm</span>
+                    </div>
+                    <div class="small text-secondary mt-1">Original zavod sozlamalari</div>
+                </div>
+
+                <div class="stage-card" data-stage="1">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold text-info">STAGE 1 (ECU Remap)</span>
+                        <span class="badge bg-info text-dark" id="s1-badge">+85 HP / +110 Nm</span>
+                    </div>
+                    <div class="small text-secondary mt-1">Dvigatel blokini ochmasdan kompyuter orqali quvvat oshirish</div>
+                </div>
+
+                <div class="stage-card" data-stage="2">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold text-warning">STAGE 2 (Downpipe + Intake)</span>
+                        <span class="badge bg-warning text-dark" id="s2-badge">+155 HP / +190 Nm</span>
+                    </div>
+                    <div class="small text-secondary mt-1">Sport katalizator, sovuq havo filtr va Pop & Bangs ovozi</div>
+                </div>
+
+                <div class="stage-card" data-stage="3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold text-danger">STAGE 3 (Hybrid Turbo + Forged)</span>
+                        <span class="badge bg-danger" id="s3-badge">+280 HP / +320 Nm</span>
+                    </div>
+                    <div class="small text-secondary mt-1">Katta turbinalar, kuchaytirilgan porshenlar va maksimal tezlik</div>
+                </div>
+
+                <!-- Dyno Summary Box -->
+                <div class="dyno-box">
+                    <div class="small text-uppercase text-secondary fw-bold mb-2">Dyno Stend Natijalari</div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Zavod Quvvati:</span>
+                        <span class="fw-semibold" id="dyno-base">625 HP / 750 Nm</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1 text-success">
+                        <span>Qo'shilgan Quvvat:</span>
+                        <span class="fw-bold" id="dyno-added">+0 HP / +0 Nm</span>
+                    </div>
+                    <hr class="border-secondary my-2">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold">JAMI QUVVAT:</span>
+                        <span class="fs-5 fw-bold text-danger" id="dyno-total">625 HP / 750 Nm</span>
+                    </div>
+                    <div class="progress mt-2 bg-dark" style="height: 8px;">
+                        <div class="progress-bar bg-danger" id="dyno-bar" style="width: 55%;"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </aside>
+
+    <!-- Libraries: jQuery, Bootstrap 5, Three.js + OrbitControls -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+    /**
+     * APEX 3D CAR TUNING STUDIO
+     * Full procedural smooth-sculpted 3D car generator with real-time PBR materials,
+     * UZ License Plate canvas texture, 11 distinct cars, and Stage 1-3 Dyno system.
+     */
+
+    // 1. DATABASE OF ALL 11 CARS WITH ACCURATE PROPORTIONS & ENGINE SPECS
+    const CARS_DB = [
+        {
+            id: 'm340i', brand: 'BMW', name: 'BMW M340i', type: 'sedan', grille: 'bmw',
+            baseHp: 382, baseNm: 500, s1: [78, 100], s2: [135, 165], s3: [240, 270],
+            dims: { length: 4.71, width: 1.85, height: 1.42, wheelbase: 2.85, cabinScale: 0.72, hoodRatio: 0.34, trunkRatio: 0.22 },
+            defaultColor: '#1d4ed8'
+        },
+        {
+            id: '550i', brand: 'BMW', name: 'BMW M550i', type: 'sedan', grille: 'bmw',
+            baseHp: 530, baseNm: 750, s1: [95, 120], s2: [160, 190], s3: [270, 300],
+            dims: { length: 4.96, width: 1.90, height: 1.45, wheelbase: 2.98, cabinScale: 0.73, hoodRatio: 0.35, trunkRatio: 0.23 },
+            defaultColor: '#0f172a'
+        },
+        {
+            id: 'm5f90', brand: 'BMW', name: 'BMW M5 F90', type: 'sedan', grille: 'bmw',
+            baseHp: 625, baseNm: 750, s1: [105, 130], s2: [175, 210], s3: [310, 340],
+            dims: { length: 4.98, width: 1.94, height: 1.44, wheelbase: 2.98, cabinScale: 0.72, hoodRatio: 0.36, trunkRatio: 0.22 },
+            defaultColor: '#dc2626'
+        },
+        {
+            id: 'm5g90', brand: 'BMW', name: 'BMW M5 G90', type: 'sedan', grille: 'bmw-wide',
+            baseHp: 727, baseNm: 1000, s1: [115, 140], s2: [190, 220], s3: [320, 360],
+            dims: { length: 5.09, width: 1.97, height: 1.47, wheelbase: 3.01, cabinScale: 0.73, hoodRatio: 0.35, trunkRatio: 0.22 },
+            defaultColor: '#059669'
+        },
+        {
+            id: 'cls63', brand: 'Mercedes-AMG', name: 'CLS 63 AMG', type: 'coupe4', grille: 'amg',
+            baseHp: 585, baseNm: 800, s1: [100, 135], s2: [170, 215], s3: [295, 330],
+            dims: { length: 4.99, width: 1.92, height: 1.39, wheelbase: 2.94, cabinScale: 0.68, hoodRatio: 0.36, trunkRatio: 0.20 },
+            defaultColor: '#64748b'
+        },
+        {
+            id: 'e63', brand: 'Mercedes-AMG', name: 'E63 S AMG', type: 'sedan', grille: 'amg',
+            baseHp: 612, baseNm: 850, s1: [105, 135], s2: [175, 215], s3: [305, 345],
+            dims: { length: 4.95, width: 1.93, height: 1.44, wheelbase: 2.94, cabinScale: 0.72, hoodRatio: 0.35, trunkRatio: 0.22 },
+            defaultColor: '#f8fafc'
+        },
+        {
+            id: 'skyline', brand: 'Nissan', name: 'Nissan Skyline R34', type: 'jdm', grille: 'jdm',
+            baseHp: 330, baseNm: 392, s1: [80, 95], s2: [170, 190], s3: [420, 440],
+            dims: { length: 4.60, width: 1.84, height: 1.36, wheelbase: 2.67, cabinScale: 0.70, hoodRatio: 0.36, trunkRatio: 0.21 },
+            defaultColor: '#1d4ed8'
+        },
+        {
+            id: 'evo', brand: 'Mitsubishi', name: 'Lancer Evolution IX', type: 'rally', grille: 'jdm',
+            baseHp: 291, baseNm: 392, s1: [65, 85], s2: [130, 155], s3: [310, 330],
+            dims: { length: 4.49, width: 1.82, height: 1.44, wheelbase: 2.63, cabinScale: 0.74, hoodRatio: 0.33, trunkRatio: 0.21 },
+            defaultColor: '#dc2626'
+        },
+        {
+            id: 'supra', brand: 'Toyota', name: 'Toyota Supra GR/MK4', type: 'sportcoupe', grille: 'supra',
+            baseHp: 387, baseNm: 500, s1: [85, 110], s2: [155, 185], s3: [360, 390],
+            dims: { length: 4.38, width: 1.88, height: 1.30, wheelbase: 2.47, cabinScale: 0.67, hoodRatio: 0.40, trunkRatio: 0.16 },
+            defaultColor: '#eab308'
+        },
+        {
+            id: 'g63', brand: 'Mercedes-AMG', name: 'G63 AMG (Gelik)', type: 'suv', grille: 'g63',
+            baseHp: 585, baseNm: 850, s1: [95, 130], s2: [165, 200], s3: [280, 320],
+            dims: { length: 4.82, width: 2.02, height: 1.94, wheelbase: 2.89, cabinScale: 0.88, hoodRatio: 0.32, trunkRatio: 0.08 },
+            defaultColor: '#0f172a'
+        },
+        {
+            id: 'gt63', brand: 'Mercedes-AMG', name: 'GT 63 S AMG', type: 'fastback', grille: 'amg',
+            baseHp: 639, baseNm: 900, s1: [110, 140], s2: [180, 220], s3: [315, 360],
+            dims: { length: 5.05, width: 1.96, height: 1.41, wheelbase: 2.95, cabinScale: 0.68, hoodRatio: 0.38, trunkRatio: 0.15 },
+            defaultColor: '#64748b'
+        }
+    ];
+
+    // 2. CURRENT TUNING STATE
+    const state = {
+        carIndex: 2, // Default: BMW M5 F90
+        bodyColor: '#dc2626',
+        finish: 'metallic',
+        antichrome: 'chrome',
+        tint: 35,
+        interiorColor: '#18181b',
+        bumper: 'stock',
+        splitter: 'none',
+        skirts: 'stock',
+        spoiler: 'none',
+        hood: 'stock',
+        roof: 'body',
+        rimStyle: 'twin5',
+        rimColor: '#cbd5e1',
+        suspension: 0, // -45 to +45 mm
+        camber: 0,     // 0 to 10 deg
+        stage: 0,      // 0, 1, 2, 3
+        plateRegion: '01',
+        plateText: 'Z 777 ZZ'
+    };
+
+    // 3. THREE.JS SCENE GLOBALS
+    let scene, camera, renderer, controls;
+    let carRootGroup, bodyGroup, wheelsGroup;
+    let materials = {};
+    let exhaustFlames = [];
+    let flameTimer = 0;
+
+    // Initialize Three.js Studio
+    function init3D() {
+        const container = document.getElementById('canvas-container');
+
+        scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x090a0f, 0.032);
+
+        camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(4.6, 1.85, 4.9);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.25;
+        container.appendChild(renderer.domElement);
+
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.maxPolarAngle = Math.PI / 2 - 0.03;
+        controls.minDistance = 2.6;
+        controls.maxDistance = 11.5;
+        controls.target.set(0, 0.72, 0);
+
+        setupStudioEnvironment();
+        initSharedMaterials();
+        buildCarModel();
+
+        window.addEventListener('resize', onWindowResize);
+        animate();
+
+        setTimeout(() => {
+            $('#loader').fadeOut(400);
+        }, 450);
+    }
+
+    // Studio Lighting & Reflective Showroom Floor
+    function setupStudioEnvironment() {
+        // Generate procedural studio reflection cubemap texture
+        const pmremGenerator = new THREE.PMREMGenerator(renderer);
+        const envScene = new THREE.Scene();
+        envScene.background = new THREE.Color(0x111522);
+
+        // Overhead studio softboxes for sleek body reflections
+        const boxMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const strip1 = new THREE.Mesh(new THREE.PlaneGeometry(14, 2.2), boxMat);
+        strip1.position.set(0, 8, 0);
+        strip1.rotation.x = Math.PI / 2;
+        envScene.add(strip1);
+
+        const strip2 = new THREE.Mesh(new THREE.PlaneGeometry(12, 1.2), new THREE.MeshBasicMaterial({ color: 0xffe4e6 }));
+        strip2.position.set(7, 4, 5);
+        strip2.lookAt(0, 0, 0);
+        envScene.add(strip2);
+
+        const strip3 = new THREE.Mesh(new THREE.PlaneGeometry(12, 1.2), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
+        strip3.position.set(-7, 4, -5);
+        strip3.lookAt(0, 0, 0);
+        envScene.add(strip3);
+
+        const envRT = pmremGenerator.fromScene(envScene);
+        scene.environment = envRT.texture;
+
+        // Lights
+        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x1e293b, 0.75);
+        scene.add(hemiLight);
+
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.8);
+        keyLight.position.set(5, 9, 6);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.width = 2048;
+        keyLight.shadow.mapSize.height = 2048;
+        keyLight.shadow.camera.near = 1;
+        keyLight.shadow.camera.far = 25;
+        const d = 5.5;
+        keyLight.shadow.camera.left = -d;
+        keyLight.shadow.camera.right = d;
+        keyLight.shadow.camera.top = d;
+        keyLight.shadow.camera.bottom = -d;
+        keyLight.shadow.bias = -0.0005;
+        scene.add(keyLight);
+
+        const rimLight = new THREE.SpotLight(0xe11d48, 2.2, 20, Math.PI / 4, 0.5);
+        rimLight.position.set(-6, 4, -6);
+        scene.add(rimLight);
+
+        // Showroom Floor + Subtle Neon Ring
+        const floorGeo = new THREE.CircleGeometry(28, 64);
+        const floorMat = new THREE.MeshStandardMaterial({
+            color: 0x0d1017,
+            roughness: 0.22,
+            metalness: 0.75
+        });
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        // Glowing Turntable Ring
+        const ringGeo = new THREE.RingGeometry(3.15, 3.22, 96);
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0xe11d48, side: THREE.DoubleSide });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.004;
+        scene.add(ring);
+    }
+
+    // Create Carbon Fiber Canvas Texture
+    function createCarbonTexture() {
+        const c = document.createElement('canvas');
+        c.width = 64; c.height = 64;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#141417';
+        ctx.fillRect(0, 0, 64, 64);
+        ctx.fillStyle = '#27272a';
+        for (let y = 0; y < 64; y += 8) {
+            for (let x = 0; x < 64; x += 8) {
+                if ((x + y) % 16 === 0) ctx.fillRect(x, y, 4, 4);
+                else ctx.fillRect(x + 4, y + 4, 4, 4);
+            }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(18, 18);
+        return tex;
+    }
+
+    // Create Uzbekistan License Plate Texture
+    function createPlateTexture(region, text) {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 112;
+        const ctx = c.getContext('2d');
+
+        // White plate background & border
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, 512, 112);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(4, 4, 504, 104);
+
+        // Region divider
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(112, 10, 4, 92);
+
+        // Region digits
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 64px Rajdhani, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(region, 60, 58);
+
+        // Main Number
+        ctx.font = 'bold 66px Rajdhani, Arial, sans-serif';
+        ctx.fillText(text.toUpperCase(), 290, 58);
+
+        // UZ Flag & Text on Right
+        ctx.fillStyle = '#0099b5'; ctx.fillRect(452, 22, 40, 12);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(452, 34, 40, 12);
+        ctx.fillStyle = '#1eb53a'; ctx.fillRect(452, 46, 40, 12);
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; ctx.strokeRect(452, 22, 40, 36);
+
+        ctx.fillStyle = '#0284c7';
+        ctx.font = 'bold 24px Arial, sans-serif';
+        ctx.fillText('UZ', 472, 82);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 4;
+        return tex;
+    }
+
+    // Initialize PBR Materials
+    function initSharedMaterials() {
+        const carbonTex = createCarbonTexture();
+
+        materials.body = new THREE.MeshPhysicalMaterial({
+            color: new THREE.Color(state.bodyColor),
+            metalness: 0.72,
+            roughness: 0.18,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.06
+        });
+
+        materials.roof = materials.body.clone();
+
+        materials.carbon = new THREE.MeshPhysicalMaterial({
+            map: carbonTex,
+            metalness: 0.25,
+            roughness: 0.25,
+            clearcoat: 0.9,
+            clearcoatRoughness: 0.1
+        });
+
+        materials.glossBlack = new THREE.MeshPhysicalMaterial({
+            color: 0x0b0c10,
+            metalness: 0.3,
+            roughness: 0.12,
+            clearcoat: 1.0
+        });
+
+        materials.trim = new THREE.MeshStandardMaterial({
+            color: 0xe2e8f0,
+            metalness: 0.92,
+            roughness: 0.15
+        });
+
+        materials.glass = new THREE.MeshPhysicalMaterial({
+            color: 0x090d16,
+            metalness: 0.1,
+            roughness: 0.05,
+            transparent: true,
+            opacity: 0.55,
+            clearcoat: 1.0
+        });
+
+        materials.interior = new THREE.MeshStandardMaterial({
+            color: new THREE.Color(state.interiorColor),
+            roughness: 0.65,
+            metalness: 0.05
+        });
+
+        materials.rim = new THREE.MeshStandardMaterial({
+            color: new THREE.Color(state.rimColor),
+            metalness: 0.88,
+            roughness: 0.18
+        });
+
+        materials.tire = new THREE.MeshStandardMaterial({
+            color: 0x16181d,
+            roughness: 0.78,
+            metalness: 0.05
+        });
+
+        materials.headlight = new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            emissive: 0xdbeafe,
+            emissiveIntensity: 2.5
+        });
+
+        materials.taillight = new THREE.MeshStandardMaterial({
+            color: 0xff1e42,
+            emissive: 0xe11d48,
+            emissiveIntensity: 2.4
+        });
+
+        materials.caliper = new THREE.MeshStandardMaterial({
+            color: 0xe11d48,
+            metalness: 0.5,
+            roughness: 0.3
+        });
+
+        materials.plate = new THREE.MeshStandardMaterial({
+            map: createPlateTexture(state.plateRegion, state.plateText),
+            roughness: 0.25,
+            metalness: 0.1
+        });
+    }
+
+    // Build Smooth Sculpted 3D Car Geometry (Zero Blocky/Lego Artifacts!)
+    function buildCarModel() {
+        if (carRootGroup) {
+            scene.remove(carRootGroup);
+        }
+
+        const car = CARS_DB[state.carIndex];
+        const { length: L, width: W, height: H, wheelbase: WB, cabinScale, hoodRatio } = car.dims;
+        const isSUV = car.type === 'suv';
+
+        carRootGroup = new THREE.Group();
+        bodyGroup = new THREE.Group();
+        wheelsGroup = new THREE.Group();
+        exhaustFlames = [];
+
+        const wheelRadius = isSUV ? 0.43 : 0.355;
+        const baseGroundClearance = isSUV ? 0.32 : 0.16;
+        const suspOffset = (state.suspension / 1000) * 1.4;
+        bodyGroup.position.y = baseGroundClearance + suspOffset;
+
+        // 1. SCULPTED MAIN CHASSIS PROFILE (ExtrudeGeometry with Smooth Bevels)
+        const bodyShape = new THREE.Shape();
+        const halfL = L / 2;
+        const beltH = isSUV ? H * 0.56 : H * 0.52;
+        const noseH = isSUV ? H * 0.48 : H * 0.34;
+        const tailH = isSUV ? H * 0.56 : H * 0.48;
+
+        // Smooth aerodynamic side silhouette
+        bodyShape.moveTo(-halfL + 0.08, 0.04);
+        bodyShape.quadraticCurveTo(-halfL - 0.04, noseH * 0.5, -halfL + 0.06, noseH); // Front bumper nose
+        bodyShape.quadraticCurveTo(-halfL + L * hoodRatio * 0.5, beltH * 0.96, -halfL + L * hoodRatio, beltH); // Hood line
+        bodyShape.lineTo(halfL - 0.12, tailH); // Beltline to trunk
+        bodyShape.quadraticCurveTo(halfL + 0.04, tailH * 0.65, halfL - 0.05, 0.05); // Rear bumper curve
+        bodyShape.lineTo(-halfL + 0.08, 0.04);
+
+        const extrudeSettings = {
+            steps: 2,
+            depth: W - 0.18,
+            bevelEnabled: true,
+            bevelThickness: 0.09,
+            bevelSize: 0.07,
+            bevelSegments: 8 // High segment count for ultra-smooth automotive curves
+        };
+
+        const chassisGeo = new THREE.ExtrudeGeometry(bodyShape, extrudeSettings);
+        chassisGeo.center();
+        // Rotate so X is width, Z is length, Y is height
+        chassisGeo.rotateY(Math.PI / 2);
+        const chassisMesh = new THREE.Mesh(chassisGeo, materials.body);
+        chassisMesh.position.y = beltH * 0.52;
+        chassisMesh.castShadow = true;
+        chassisMesh.receiveShadow = true;
+        bodyGroup.add(chassisMesh);
+
+        // 2. SCULPTED GREENHOUSE / CABIN (Smooth Curved Roof & Windows)
+        const cabinH = H - beltH;
+        const cabinShape = new THREE.Shape();
+        const cFront = -halfL + L * hoodRatio - 0.05;
+        const cRear = isSUV ? halfL - 0.12 : (car.type === 'fastback' || car.type === 'sportcoupe' ? halfL - 0.22 : halfL - L * 0.20);
+        const roofFront = cFront + (isSUV ? 0.38 : 0.68);
+        const roofRear = isSUV ? cRear - 0.12 : cRear - (car.type === 'coupe4' || car.type === 'fastback' ? 0.65 : 0.48);
+
+        cabinShape.moveTo(cFront, 0);
+        cabinShape.quadraticCurveTo(cFront + (roofFront - cFront) * 0.5, cabinH * 0.65, roofFront, cabinH); // Windshield
+        cabinShape.quadraticCurveTo((roofFront + roofRear) * 0.5, cabinH * (isSUV ? 1.01 : 1.05), roofRear, cabinH * (isSUV ? 0.98 : 0.92)); // Curved roof
+        cabinShape.quadraticCurveTo(roofRear + (cRear - roofRear) * 0.55, cabinH * 0.58, cRear, 0); // Rear window
+        cabinShape.lineTo(cFront, 0);
+
+        const cabinGeo = new THREE.ExtrudeGeometry(cabinShape, {
+            steps: 1,
+            depth: W * cabinScale,
+            bevelEnabled: true,
+            bevelThickness: 0.08,
+            bevelSize: 0.05,
+            bevelSegments: 6
+        });
+        cabinGeo.center();
+        cabinGeo.rotateY(Math.PI / 2);
+
+        const cabinMesh = new THREE.Mesh(cabinGeo, materials.glass);
+        cabinMesh.position.set(0, beltH + cabinH * 0.44, (cFront + cRear) * -0.5);
+        bodyGroup.add(cabinMesh);
+
+        // Roof Panel Overlay (Body / Black Panorama / Carbon)
+        const roofMat = state.roof === 'carbon' ? materials.carbon : (state.roof === 'black' ? materials.glossBlack : materials.body);
+        const roofLen = Math.abs(roofRear - roofFront) * 0.95;
+        const roofGeo = new THREE.BoxGeometry(W * cabinScale * 0.94, 0.035, roofLen);
+        const roofMesh = new THREE.Mesh(roofGeo, roofMat);
+        roofMesh.position.set(0, beltH + cabinH * 0.93, (roofFront + roofRear) * -0.5);
+        bodyGroup.add(roofMesh);
+
+        // 3. DETAILED INTERIOR SEATS, STEERING WHEEL & DASHBOARD (Visible through tinted windows!)
+        const interiorGroup = new THREE.Group();
+        interiorGroup.position.set(0, beltH * 0.72, (cFront + cRear) * -0.5);
+
+        // Dashboard
+        const dash = new THREE.Mesh(new THREE.BoxGeometry(W * 0.68, 0.22, 0.35), materials.glossBlack);
+        dash.position.set(0, 0.16, 0.45);
+        interiorGroup.add(dash);
+
+        // Steering Wheel
+        const steer = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.022, 10, 24), materials.interior);
+        steer.position.set(0.28, 0.25, 0.28);
+        steer.rotation.x = -0.45;
+        interiorGroup.add(steer);
+
+        // Sport Bucket Seats (Front Left & Right)
+        [-0.28, 0.28].forEach(xPos => {
+            const seatBase = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.1, 0.42), materials.interior);
+            seatBase.position.set(xPos, 0.05, -0.05);
+            const seatBack = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.46, 0.1), materials.interior);
+            seatBack.position.set(xPos, 0.28, -0.24);
+            seatBack.rotation.x = -0.22;
+            interiorGroup.add(seatBase, seatBack);
+        });
+        bodyGroup.add(interiorGroup);
+
+        // 4. HOOD DETAILS (Vented Sport / Full Carbon)
+        if (state.hood !== 'stock') {
+            const hoodLen = L * hoodRatio * 0.82;
+            const hoodGeo = new THREE.BoxGeometry(W * 0.62, 0.03, hoodLen);
+            const hoodMat = state.hood === 'carbon' ? materials.carbon : materials.body;
+            const hoodPanel = new THREE.Mesh(hoodGeo, hoodMat);
+            hoodPanel.position.set(0, beltH * 0.95, halfL - hoodLen * 0.62);
+            bodyGroup.add(hoodPanel);
+
+            if (state.hood === 'vented') {
+                [-0.26, 0.26].forEach(vx => {
+                    const vent = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.035, 0.32), materials.glossBlack);
+                    vent.position.set(vx, beltH * 0.96, halfL - hoodLen * 0.55);
+                    bodyGroup.add(vent);
+                });
+            }
+        }
+
+        // 5. FRONT GRILLE, LED HEADLIGHTS & BUMPER TUNING
+        const trimMat = state.antichrome === 'black' ? materials.glossBlack : materials.trim;
+        const frontZ = halfL + 0.01;
+        const grilleY = isSUV ? 0.55 : 0.34;
+
+        if (car.grille.startsWith('bmw')) {
+            // Iconic Twin Kidney Grille
+            const kW = car.grille === 'bmw-wide' ? 0.38 : 0.31;
+            const kH = car.grille === 'bmw-wide' ? 0.26 : 0.22;
+            [-kW * 0.56, kW * 0.56].forEach(kx => {
+                const frame = new THREE.Mesh(new THREE.BoxGeometry(kW, kH, 0.05), trimMat);
+                frame.position.set(kx, grilleY, frontZ);
+                const inner = new THREE.Mesh(new THREE.BoxGeometry(kW * 0.86, kH * 0.84, 0.055), materials.glossBlack);
+                inner.position.set(kx, grilleY, frontZ + 0.002);
+                bodyGroup.add(frame, inner);
+            });
+        } else if (car.grille === 'amg' || car.grille === 'g63') {
+            // Panamericana Vertical Slats Grille
+            const gW = isSUV ? 0.82 : 0.78;
+            const gH = isSUV ? 0.34 : 0.23;
+            const gFrame = new THREE.Mesh(new THREE.BoxGeometry(gW, gH, 0.05), trimMat);
+            gFrame.position.set(0, grilleY, frontZ);
+            const gBack = new THREE.Mesh(new THREE.BoxGeometry(gW * 0.92, gH * 0.88, 0.055), materials.glossBlack);
+            gBack.position.set(0, grilleY, frontZ + 0.002);
+            bodyGroup.add(gFrame, gBack);
+            for (let s = -0.3; s <= 0.3; s += 0.075) {
+                const slat = new THREE.Mesh(new THREE.BoxGeometry(0.015, gH * 0.82, 0.06), trimMat);
+                slat.position.set(s, grilleY, frontZ + 0.005);
+                bodyGroup.add(slat);
+            }
+        } else {
+            // JDM / Supra Aggressive Mesh Grille
+            const gBack = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.20, 0.05), materials.glossBlack);
+            gBack.position.set(0, grilleY - 0.02, frontZ);
+            bodyGroup.add(gBack);
+        }
+
+        // Sleek LED Headlights
+        [-W * 0.34, W * 0.34].forEach(hx => {
+            const hlGeo = isSUV ? new THREE.CylinderGeometry(0.11, 0.11, 0.06, 24) : new THREE.BoxGeometry(0.34, 0.075, 0.08);
+            if (isSUV) hlGeo.rotateX(Math.PI / 2);
+            const hl = new THREE.Mesh(hlGeo, materials.headlight);
+            hl.position.set(hx, grilleY + 0.05, frontZ - 0.02);
+            bodyGroup.add(hl);
+        });
+
+        // Front & Rear Bumper Upgrade (Sport / Track Aggressive)
+        if (state.bumper !== 'stock') {
+            const extraDepth = state.bumper === 'track' ? 0.11 : 0.06;
+            const fBumper = new THREE.Mesh(new THREE.BoxGeometry(W * 0.96, 0.16, extraDepth), materials.body);
+            fBumper.position.set(0, 0.16, frontZ + extraDepth * 0.35);
+            bodyGroup.add(fBumper);
+
+            // Large Side Air Intakes
+            [-W * 0.34, W * 0.34].forEach(ix => {
+                const intake = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, extraDepth + 0.02), materials.glossBlack);
+                intake.position.set(ix, 0.16, frontZ + extraDepth * 0.4);
+                bodyGroup.add(intake);
+            });
+
+            // Aggressive Rear Diffuser
+            const diffuser = new THREE.Mesh(new THREE.BoxGeometry(W * 0.88, 0.14, 0.12), state.bumper === 'track' ? materials.carbon : materials.glossBlack);
+            diffuser.position.set(0, 0.14, -halfL - 0.03);
+            bodyGroup.add(diffuser);
+        }
+
+        // Front Splitter
+        if (state.splitter !== 'none') {
+            const spMat = state.splitter === 'carbon' ? materials.carbon : materials.glossBlack;
+            const spDepth = state.splitter === 'carbon' ? 0.24 : 0.16;
+            const splitter = new THREE.Mesh(new THREE.BoxGeometry(W * 0.98, 0.025, spDepth), spMat);
+            splitter.position.set(0, 0.06, frontZ + spDepth * 0.35);
+            bodyGroup.add(splitter);
+        }
+
+        // Side Skirts (Paroglar)
+        if (state.skirts !== 'stock') {
+            const skMat = state.skirts === 'carbon' ? materials.carbon : materials.glossBlack;
+            const skWidth = state.skirts === 'carbon' ? 0.12 : 0.07;
+            [-W * 0.48, W * 0.48].forEach(sx => {
+                const skirt = new THREE.Mesh(new THREE.BoxGeometry(skWidth, 0.04, WB * 0.86), skMat);
+                skirt.position.set(sx, 0.07, 0);
+                bodyGroup.add(skirt);
+            });
+        }
+
+        // Rear Taillights & Quad Exhaust Pipes
+        const rearZ = -halfL - 0.01;
+        if (car.id === 'skyline') {
+            // Iconic R34 Quad Round Taillights
+            [-0.62, -0.42, 0.42, 0.62].forEach((tx, idx) => {
+                const r = idx === 0 || idx === 3 ? 0.065 : 0.048;
+                const tl = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.04, 24), materials.taillight);
+                tl.rotation.x = Math.PI / 2;
+                tl.position.set(tx, beltH * 0.72, rearZ);
+                bodyGroup.add(tl);
+            });
+        } else {
+            // Modern Sleek LED Taillights
+            [-W * 0.33, W * 0.33].forEach(tx => {
+                const tl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.07, 0.06), materials.taillight);
+                tl.position.set(tx, beltH * 0.75, rearZ);
+                bodyGroup.add(tl);
+            });
+        }
+
+        // G63 Spare Wheel Box on Rear Door
+        if (car.id === 'g63') {
+            const spareTire = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.22, 32), materials.glossBlack);
+            spareTire.rotation.x = Math.PI / 2;
+            spareTire.position.set(0, 0.88, rearZ - 0.11);
+            const spareRing = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.02, 12, 32), trimMat);
+            spareRing.position.set(0, 0.88, rearZ - 0.22);
+            bodyGroup.add(spareTire, spareRing);
+        }
+
+        // Quad Exhaust Tips + Backfire Flame Meshes
+        const pipePositions = car.id === 'g63'
+            ? [{ x: -W * 0.48, y: 0.12, z: -0.5, rotY: -Math.PI / 2 }, { x: W * 0.48, y: 0.12, z: -0.5, rotY: Math.PI / 2 }]
+            : [{ x: -W * 0.32, y: 0.12, z: rearZ - 0.03, rotY: 0 }, { x: -W * 0.22, y: 0.12, z: rearZ - 0.03, rotY: 0 },
+               { x: W * 0.22, y: 0.12, z: rearZ - 0.03, rotY: 0 }, { x: W * 0.32, y: 0.12, z: rearZ - 0.03, rotY: 0 }];
+
+        pipePositions.forEach(p => {
+            const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.12, 18), trimMat);
+            pipe.rotation.x = Math.PI / 2;
+            pipe.position.set(p.x, p.y, p.z);
+            if (p.rotY !== 0) pipe.rotation.z = p.rotY;
+            bodyGroup.add(pipe);
+
+            // Flame cone (visible when revving on Stage 2/3)
+            const flameMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 });
+            const flame = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.26, 12), flameMat);
+            flame.rotation.x = -Math.PI / 2;
+            flame.position.set(p.x, p.y, p.z - 0.14);
+            flame.visible = false;
+            bodyGroup.add(flame);
+            exhaustFlames.push(flame);
+        });
+
+        // 6. REAR SPOILER (Lip / GT Carbon Wing)
+        if (state.spoiler !== 'none') {
+            const spY = beltH * 0.98;
+            const spZ = -halfL + 0.14;
+            if (state.spoiler === 'lip') {
+                const lip = new THREE.Mesh(new THREE.BoxGeometry(W * 0.82, 0.045, 0.11), materials.carbon);
+                lip.position.set(0, spY + 0.02, spZ - 0.04);
+                lip.rotation.x = 0.25;
+                bodyGroup.add(lip);
+            } else if (state.spoiler === 'gt') {
+                // GT Wing Struts + Airfoil Blade
+                [-W * 0.28, W * 0.28].forEach(sx => {
+                    const strut = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.22, 0.12), materials.glossBlack);
+                    strut.position.set(sx, spY + 0.11, spZ);
+                    bodyGroup.add(strut);
+                });
+                const wing = new THREE.Mesh(new THREE.BoxGeometry(W * 0.94, 0.03, 0.22), materials.carbon);
+                wing.position.set(0, spY + 0.22, spZ - 0.02);
+                wing.rotation.x = 0.12;
+                bodyGroup.add(wing);
+
+                // Wing Endplates
+                [-W * 0.47, W * 0.47].forEach(ex => {
+                    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.12, 0.26), materials.carbon);
+                    plate.position.set(ex, spY + 0.22, spZ - 0.02);
+                    bodyGroup.add(plate);
+                });
+            }
+        }
+
+        // 7. SIDE MIRRORS
+        [-W * 0.49, W * 0.49].forEach(mx => {
+            const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.075, 0.09), state.roof === 'carbon' ? materials.carbon : materials.body);
+            mirror.position.set(mx, beltH + 0.06, -cFront - 0.12);
+            bodyGroup.add(mirror);
+        });
+
+        // 8. UZBEKISTAN LICENSE PLATES (Front & Rear)
+        const plateGeo = new THREE.PlaneGeometry(0.46, 0.105);
+        const frontPlate = new THREE.Mesh(plateGeo, materials.plate);
+        frontPlate.position.set(0, 0.17, frontZ + (state.bumper !== 'stock' ? 0.08 : 0.015));
+        bodyGroup.add(frontPlate);
+
+        const rearPlate = new THREE.Mesh(plateGeo, materials.plate);
+        rearPlate.rotation.y = Math.PI;
+        rearPlate.position.set(0, isSUV ? 0.35 : beltH * 0.56, rearZ - 0.015);
+        bodyGroup.add(rearPlate);
+
+        carRootGroup.add(bodyGroup);
+
+        // 9. BUILD 4 DETAILED WHEELS WITH BRAKE DISCS, CALIPERS & CAMBER
+        const wheelPositions = [
+            { x: -W * 0.45, z: WB * 0.5, isLeft: true },
+            { x: W * 0.45,  z: WB * 0.5, isLeft: false },
+            { x: -W * 0.45, z: -WB * 0.5, isLeft: true },
+            { x: W * 0.45,  z: -WB * 0.5, isLeft: false }
+        ];
+
+        wheelPositions.forEach(wp => {
+            const wheelUnit = createDetailedWheel(wheelRadius, wp.isLeft);
+            wheelUnit.position.set(wp.x, wheelRadius, wp.z);
+            // Apply Camber angle
+            const camberRad = THREE.MathUtils.degToRad(state.camber);
+            wheelUnit.rotation.z = wp.isLeft ? -camberRad : camberRad;
+            wheelsGroup.add(wheelUnit);
+        });
+
+        carRootGroup.add(wheelsGroup);
+        scene.add(carRootGroup);
+    }
+
+    // Create Detailed Multi-Spoke Alloy Rim, Tire, Brake Disc & Caliper
+    function createDetailedWheel(radius, isLeft) {
+        const group = new THREE.Group();
+        const tireWidth = 0.27;
+
+        // Smooth Tire Profile
+        const tireGeo = new THREE.CylinderGeometry(radius, radius, tireWidth, 36);
+        tireGeo.rotateZ(Math.PI / 2);
+        const tire = new THREE.Mesh(tireGeo, materials.tire);
+        tire.castShadow = true;
+        group.add(tire);
+
+        // Rim Barrel
+        const rimRadius = radius * 0.72;
+        const barrelGeo = new THREE.CylinderGeometry(rimRadius, rimRadius, tireWidth + 0.006, 32);
+        barrelGeo.rotateZ(Math.PI / 2);
+        const barrel = new THREE.Mesh(barrelGeo, materials.glossBlack);
+        group.add(barrel);
+
+        // Outer Rim Lip
+        const lipGeo = new THREE.TorusGeometry(rimRadius, 0.016, 12, 36);
+        lipGeo.rotateY(Math.PI / 2);
+        const lip = new THREE.Mesh(lipGeo, materials.rim);
+        lip.position.x = isLeft ? -tireWidth * 0.48 : tireWidth * 0.48;
+        group.add(lip);
+
+        // Rim Spokes based on selected style
+        const spokeCount = state.rimStyle === 'mesh' ? 14 : (state.rimStyle === 'monoblock' ? 7 : 10);
+        const spokeThickness = state.rimStyle === 'monoblock' ? 0.055 : (state.rimStyle === 'mesh' ? 0.016 : 0.024);
+
+        for (let i = 0; i < spokeCount; i++) {
+            const angle = (i / spokeCount) * Math.PI * 2;
+            const spokeGeo = new THREE.BoxGeometry(0.03, rimRadius * 0.92, spokeThickness);
+            const spoke = new THREE.Mesh(spokeGeo, materials.rim);
+            spoke.position.x = isLeft ? -tireWidth * 0.44 : tireWidth * 0.44;
+            spoke.position.y = Math.cos(angle) * (rimRadius * 0.46);
+            spoke.position.z = Math.sin(angle) * (rimRadius * 0.46);
+            spoke.rotation.x = angle;
+            group.add(spoke);
+        }
+
+        // Center Hub Cap
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.04, 20), materials.rim);
+        hub.rotation.z = Math.PI / 2;
+        hub.position.x = isLeft ? -tireWidth * 0.46 : tireWidth * 0.46;
+        group.add(hub);
+
+        // Ventilated Brake Disc & Sport Caliper inside Wheel
+        const discGeo = new THREE.CylinderGeometry(rimRadius * 0.78, rimRadius * 0.78, 0.025, 28);
+        discGeo.rotateZ(Math.PI / 2);
+        const disc = new THREE.Mesh(discGeo, materials.trim);
+        disc.position.x = isLeft ? -tireWidth * 0.25 : tireWidth * 0.25;
+        group.add(disc);
+
+        const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 0.08), materials.caliper);
+        caliper.position.set(isLeft ? -tireWidth * 0.28 : tireWidth * 0.28, rimRadius * 0.45, 0.08);
+        group.add(caliper);
+
+        return group;
+    }
+
+    // Update Live Materials Without Rebuilding Mesh
+    function updateMaterials() {
+        materials.body.color.set(state.bodyColor);
+        if (state.finish === 'metallic') {
+            materials.body.metalness = 0.75;
+            materials.body.roughness = 0.18;
+            materials.body.clearcoat = 1.0;
+        } else if (state.finish === 'gloss') {
+            materials.body.metalness = 0.15;
+            materials.body.roughness = 0.10;
+            materials.body.clearcoat = 1.0;
+        } else {
+            // Matte
+            materials.body.metalness = 0.35;
+            materials.body.roughness = 0.62;
+            materials.body.clearcoat = 0.05;
+        }
+
+        // Window Tint (0% = 0.25 opacity, 100% = 0.96 opacity)
+        materials.glass.opacity = 0.25 + (state.tint / 100) * 0.71;
+
+        // Interior Leather Color
+        materials.interior.color.set(state.interiorColor);
+
+        // Rim Color
+        materials.rim.color.set(state.rimColor);
+
+        // License Plate Texture Update
+        materials.plate.map = createPlateTexture(state.plateRegion, state.plateText);
+        materials.plate.needsUpdate = true;
+    }
+
+    // Update Dyno & Engine Stage UI
+    function updateEngineStats() {
+        const car = CARS_DB[state.carIndex];
+        let addHp = 0, addNm = 0;
+
+        if (state.stage === 1) { [addHp, addNm] = car.s1; }
+        else if (state.stage === 2) { [addHp, addNm] = car.s2; }
+        else if (state.stage === 3) { [addHp, addNm] = car.s3; }
+
+        const totalHp = car.baseHp + addHp;
+        const totalNm = car.baseNm + addNm;
+
+        $('#hud-car-name').text(car.name);
+        $('#hud-hp').text(`${totalHp} HP`);
+        $('#hud-nm').text(`${totalNm} Nm`);
+
+        $('#hud-hp-gain').text(addHp > 0 ? `+${addHp}` : '');
+        $('#hud-nm-gain').text(addNm > 0 ? `+${addNm}` : '');
+
+        // Update Stage Card Badges for Selected Car
+        $('#s1-badge').text(`+${car.s1[0]} HP / +${car.s1[1]} Nm`);
+        $('#s2-badge').text(`+${car.s2[0]} HP / +${car.s2[1]} Nm`);
+        $('#s3-badge').text(`+${car.s3[0]} HP / +${car.s3[1]} Nm`);
+
+        // Dyno Box
+        $('#dyno-base').text(`${car.baseHp} HP / ${car.baseNm} Nm`);
+        $('#dyno-added').text(`+${addHp} HP / +${addNm} Nm`);
+        $('#dyno-total').text(`${totalHp} HP / ${totalNm} Nm`);
+
+        const pct = Math.min(100, Math.round((totalHp / 1150) * 100));
+        $('#dyno-bar').css('width', `${pct}%`);
+    }
+
+    // Web Audio API Exhaust Rev & Backfire Synthesizer (Zero external audio files!)
+    function playExhaustRev() {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            const ctx = new AudioCtx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+
+            osc.type = 'sawtooth';
+            const baseFreq = state.stage >= 2 ? 58 : 48;
+            const peakFreq = state.stage === 3 ? 195 : (state.stage === 2 ? 165 : 135);
+
+            osc.frequency.setValueAtTime(baseFreq, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(peakFreq, ctx.currentTime + 0.35);
+            osc.frequency.exponentialRampToValueAtTime(baseFreq, ctx.currentTime + 0.95);
+
+            gain.gain.setValueAtTime(0.18, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.0);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 1.0);
+
+            // Trigger 3D Exhaust Flames if Stage 2 or 3
+            if (state.stage >= 2) {
+                flameTimer = 28;
+            }
+        } catch (e) {
+            console.warn('Audio context blocked:', e);
+        }
+    }
+
+    // Smooth Camera Transitions
+    function setCameraView(preset) {
+        const targets = {
+            orbit:    { pos: [4.6, 1.85, 4.9], target: [0, 0.72, 0] },
+            front:    { pos: [0, 1.15, 5.2],   target: [0, 0.65, 0] },
+            side:     { pos: [5.4, 1.25, 0],   target: [0, 0.72, 0] },
+            rear:     { pos: [0, 1.25, -5.2],  target: [0, 0.70, 0] },
+            interior: { pos: [0.35, 1.38, -0.35], target: [0.15, 1.05, 0.8] }
+        };
+        const cfg = targets[preset] || targets.orbit;
+        camera.position.set(...cfg.pos);
+        controls.target.set(...cfg.target);
+        controls.update();
+    }
+
+    function onWindowResize() {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    // Main Render Loop
+    function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+
+        // Subtle Engine Idle Vibration & Exhaust Flame Animation
+        if (bodyGroup) {
+            const idleVib = Math.sin(Date.now() * 0.045) * (0.0015 + state.stage * 0.0008);
+            bodyGroup.position.x = idleVib;
+        }
+
+        if (flameTimer > 0) {
+            flameTimer--;
+            exhaustFlames.forEach(f => {
+                f.visible = flameTimer % 3 !== 0;
+                f.scale.set(1, 0.7 + Math.random() * 0.8, 1);
+            });
+        } else {
+            exhaustFlames.forEach(f => f.visible = false);
+        }
+
+        renderer.render(scene, camera);
+    }
+
+    // 4. UI EVENT BINDINGS (jQuery)
+    $(document).ready(function () {
+        // Render 11 Car Cards
+        const $carList = $('#car-list-container');
+        CARS_DB.forEach((car, index) => {
+            const activeClass = index === state.carIndex ? 'active' : '';
+            $carList.append(`
+                <div class="car-card ${activeClass}" data-index="${index}">
+                    <div class="car-brand-tag">${car.brand}</div>
+                    <div class="car-name">${car.name}</div>
+                    <div class="car-spec-mini">${car.baseHp} HP • ${car.baseNm} Nm</div>
+                </div>
+            `);
+        });
+
+        // Select Car
+        $(document).on('click', '.car-card', function () {
+            $('.car-card').removeClass('active');
+            $(this).addClass('active');
+            state.carIndex = parseInt($(this).data('index'));
+            state.bodyColor = CARS_DB[state.carIndex].defaultColor;
+            $('#custom-body-color').val(state.bodyColor);
+            updateMaterials();
+            buildCarModel();
+            updateEngineStats();
+        });
+
+        // Switch Tabs
+        $('.tab-btn').on('click', function () {
+            $('.tab-btn').removeClass('active');
+            $(this).addClass('active');
+            const target = $(this).data('tab');
+            $('.tab-pane').addClass('d-none');
+            $(`#${target}`).removeClass('d-none');
+        });
+
+        // Exterior, Finish, Antichrome, Rim Style Pills
+        $(document).on('click', '.opt-pill', function () {
+            const $group = $(this).closest('.opt-group');
+            $group.find('.opt-pill').removeClass('active');
+            $(this).addClass('active');
+
+            const setting = $group.data('setting');
+            const val = $(this).data('val');
+            state[setting] = val;
+
+            if (setting === 'finish') {
+                updateMaterials();
+            } else {
+                buildCarModel();
+            }
+        });
+
+        // Body Color Swatches & Picker
+        $('#body-swatches .swatch').on('click', function () {
+            $('#body-swatches .swatch').removeClass('active');
+            $(this).addClass('active');
+            state.bodyColor = $(this).data('color');
+            $('#custom-body-color').val(state.bodyColor);
+            updateMaterials();
+        });
+
+        $('#custom-body-color').on('input', function () {
+            $('#body-swatches .swatch').removeClass('active');
+            state.bodyColor = $(this).val();
+            updateMaterials();
+        });
+
+        // Interior Color Swatches
+        $('#interior-swatches .swatch').on('click', function () {
+            $('#interior-swatches .swatch').removeClass('active');
+            $(this).addClass('active');
+            state.interiorColor = $(this).data('color');
+            updateMaterials();
+        });
+
+        // Rim Color Swatches
+        $('#rim-swatches .swatch').on('click', function () {
+            $('#rim-swatches .swatch').removeClass('active');
+            $(this).addClass('active');
+            state.rimColor = $(this).data('color');
+            updateMaterials();
+        });
+
+        // Window Tint Slider
+        $('#tint-slider').on('input', function () {
+            state.tint = parseInt($(this).val());
+            $('#tint-val-label').text(`${state.tint}%`);
+            updateMaterials();
+        });
+
+        // Suspension Height Slider (Tepaga / Pastga)
+        $('#suspension-slider').on('input', function () {
+            state.suspension = parseInt($(this).val());
+            const label = state.suspension === 0 ? '0 mm (Zavod)' : (state.suspension > 0 ? `+${state.suspension} mm (Tepaga)` : `${state.suspension} mm (Pastga)`);
+            $('#susp-val-label').text(label);
+            buildCarModel();
+        });
+
+        // Camber Slider
+        $('#camber-slider').on('input', function () {
+            state.camber = parseInt($(this).val());
+            $('#camber-val-label').text(`-${state.camber}°`);
+            buildCarModel();
+        });
+
+        // Uzbekistan License Plate Controls
+        $('#plate-region').on('change', function () {
+            state.plateRegion = $(this).val();
+            $('#plate-region-disp').text(state.plateRegion);
+            updateMaterials();
+        });
+
+        $('#plate-text').on('input', function () {
+            state.plateText = $(this).val() || 'A 777 AA';
+            $('#plate-num-disp').text(state.plateText.toUpperCase());
+            updateMaterials();
+        });
+
+        // Engine Stage Selection
+        $('.stage-card').on('click', function () {
+            $('.stage-card').removeClass('active');
+            $(this).addClass('active');
+            state.stage = parseInt($(this).data('stage'));
+            updateEngineStats();
+            playExhaustRev();
+        });
+
+        // Camera Presets
+        $('.cam-btn[data-cam]').on('click', function () {
+            $('.cam-btn[data-cam]').removeClass('active');
+            $(this).addClass('active');
+            setCameraView($(this).data('cam'));
+        });
+
+        // Rev Engine Button
+        $('#btn-rev-engine').on('click', function () {
+            playExhaustRev();
+        });
+
+        // Mobile Sidebar Toggle
+        $('#toggle-panel-btn').on('click', function () {
+            $('#tuning-sidebar').toggleClass('collapsed');
+        });
+
+        // Initialize 3D & Default Dyno Stats
+        updateEngineStats();
+        init3D();
+    });
+    </script>
+</body>
+</html>
